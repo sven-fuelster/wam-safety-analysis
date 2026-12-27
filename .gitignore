@@ -1,0 +1,7 @@
+outputs/
+anchors/*.png
+__pycache__/
+*.pyc
+.venv/
+uv.lock
+third_party/

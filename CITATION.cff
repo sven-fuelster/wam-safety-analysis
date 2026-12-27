@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, together with the accompanying paper."
+title: "wam-tc-probe: a triggering-condition probe for pretrained World Action Models"
+type: software
+authors:
+  - family-names: Fuelster
+    given-names: Sven
+    email: sven@safeautonomy.de
+  - family-names: Perveen
+    given-names: Simon
+    email: simon@safeautonomy.de
+license: PolyForm-Noncommercial-1.0.0
+year: 2026
+preferred-citation:
+  type: article
+  title: "Failure Modes or Unsafe Control? A Comparative FMEA and STPA-SOTIF Analysis of World Action Models for Humanoid Robots"
+  authors:
+    - family-names: Perveen
+      given-names: Simon
+    - family-names: Fuelster
+      given-names: Sven
+  year: 2027
+  notes: "Draft; update this entry with venue/DOI on publication."
