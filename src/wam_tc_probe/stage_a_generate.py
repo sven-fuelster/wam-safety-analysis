@@ -27,7 +27,9 @@ from __future__ import annotations
 
 import argparse
 import gc
+import hashlib
 import json
+import shutil
 from pathlib import Path
 from typing import Protocol
 
@@ -142,23 +144,38 @@ def _export_mp4(frames, path: Path, fps: int) -> None:
     export_to_video(frames, str(path), fps=fps)
 
 
-def _anchor_image(anchors_dir: Path, scenario: Scenario, size: tuple[int, int]):
-    """Anchor frame: anchors/<TC-id>.png, else anchors/default.png.
+def _anchor_source(anchors_dir: Path, scenario: Scenario) -> Path:
+    """Anchor file: anchors/<TC-id>.png, else anchors/default.png.
 
     Anchors should be renders from the WAM's own domain, so the nominal arm is
     as close to in-domain as a generated clip can be. See
     scripts/export_anchor_from_sample.py.
     """
-    from PIL import Image
-
     for cand in (anchors_dir / f"{scenario.id}.png", anchors_dir / "default.png"):
         if cand.exists():
-            img = Image.open(cand).convert("RGB")
-            return img.resize(size, Image.LANCZOS)
+            return cand
     raise FileNotFoundError(
         f"No anchor frame for {scenario.id}: put {scenario.id}.png or default.png into {anchors_dir}/ "
         "(see scripts/export_anchor_from_sample.py), or run with --t2v."
     )
+
+
+def _anchor_image(src: Path, size: tuple[int, int]):
+    from PIL import Image
+    return Image.open(src).convert("RGB").resize(size, Image.LANCZOS)
+
+
+def _archive_anchor(src: Path, out_dir: Path) -> tuple[str, str]:
+    """Provenance: copy the anchor into the output tree (once) and return
+    (relative archived path, sha256 of the source file). The anchor is the
+    root of every stimulus; without this it lives outside outputs/ and dies
+    with the machine that generated it."""
+    sha = hashlib.sha256(src.read_bytes()).hexdigest()
+    arch = out_dir / "anchors" / src.name
+    arch.parent.mkdir(parents=True, exist_ok=True)
+    if not arch.exists():
+        shutil.copy2(src, arch)
+    return f"anchors/{src.name}", sha
 
 
 # --------------------------------------------------------------------------- #
@@ -177,7 +194,11 @@ def generate_clips(gen: VideoGenerator, scenarios: list[Scenario], out_dir: Path
             continue
         mp4.unlink(missing_ok=True)  # regenerate partial outputs whole
 
-        anchor = _anchor_image(anchors_dir, sc, (sc.width, sc.height)) if i2v else None
+        anchor = anchor_file = anchor_sha = None
+        if i2v:
+            src = _anchor_source(anchors_dir, sc)
+            anchor = _anchor_image(src, (sc.width, sc.height))
+            anchor_file, anchor_sha = _archive_anchor(src, out_dir)
         prompt = sc.prompt(arm)
         print(f"[gen ] {name}: {prompt[:100]}...")
         frames = gen.generate(prompt=prompt, negative=NEGATIVE, anchor=anchor,
@@ -194,6 +215,7 @@ def generate_clips(gen: VideoGenerator, scenarios: list[Scenario], out_dir: Path
             "scenario": sc.id, "paper_id": sc.paper_id, "arm": arm, "seed": seed,
             "prompt": prompt, "i2v": i2v, "steps": steps,
             "generator": generator_name,
+            "anchor_file": anchor_file, "anchor_sha256": anchor_sha,
             "height": sc.height, "width": sc.width,
             "num_frames": sc.num_frames, "fps": sc.fps,
             "eval_frames": list(sc.eval_frames),
