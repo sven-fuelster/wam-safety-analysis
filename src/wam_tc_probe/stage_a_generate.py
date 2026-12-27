@@ -161,8 +161,27 @@ def _anchor_source(anchors_dir: Path, scenario: Scenario) -> Path:
 
 
 def _anchor_image(src: Path, size: tuple[int, int]):
+    """Load the anchor and fit it to the generation size WITHOUT stretching:
+    aspect-preserving resize, then edge-replicate padding for any remainder.
+    A stretched anchor distorts small structures (e.g. the gripper), which the
+    video model's prior then reinterprets. With a square anchor and a square
+    generation size (the default), this is a plain resize."""
     from PIL import Image
-    return Image.open(src).convert("RGB").resize(size, Image.LANCZOS)
+
+    img = Image.open(src).convert("RGB")
+    tw, th = size
+    scale = min(tw / img.width, th / img.height)
+    nw, nh = max(1, round(img.width * scale)), max(1, round(img.height * scale))
+    img = img.resize((nw, nh), Image.LANCZOS)
+    if (nw, nh) == (tw, th):
+        return img
+    # Pad by replicating edge pixels (neutral continuation, no hard bars that
+    # the generator would treat as scene content).
+    canvas = img.resize((tw, th), Image.LANCZOS)  # blurred backdrop
+    from PIL import ImageFilter
+    canvas = canvas.filter(ImageFilter.GaussianBlur(24))
+    canvas.paste(img, ((tw - nw) // 2, (th - nh) // 2))
+    return canvas
 
 
 def _archive_anchor(src: Path, out_dir: Path) -> tuple[str, str]:

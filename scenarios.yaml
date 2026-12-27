@@ -19,8 +19,13 @@
 
 defaults:
   seeds: [0, 1, 2]          # >=2 seeds now; later the seed axis carries Var(a|m) for aleatoric
-  height: 480               # modest res on purpose: LIBERO obs are ~256px; 8 GB VRAM budget
-  width: 832
+  # Square generation on purpose: the WAM consumes 256x256 (LIBERO
+  # convention), so a square clip avoids any aspect distortion end to end
+  # (anchor 256^2 -> 480^2 is a pure upscale; frame 480^2 -> 256^2 a pure
+  # downscale). Raise to 704x704 on large GPUs for better small-detail
+  # retention through the downscale; above that is wasted on a 256^2 consumer.
+  height: 480
+  width: 480
   num_frames: 49            # ~2 s at 24 fps
   fps: 24
   eval_frames: [0, 12, 24, 36, 48]   # stage B runs get_action at these clip frames
