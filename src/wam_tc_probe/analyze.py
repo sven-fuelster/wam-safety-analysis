@@ -32,6 +32,42 @@ from . import paths
 from .config import clip_name, load_scenarios
 
 
+def _rms(a, b) -> float:
+    import numpy as _np
+    return float(_np.sqrt(((a - b) ** 2).mean()))
+
+
+def _img(path: Path, size: int = 256):
+    from PIL import Image
+    import numpy as _np
+    return _np.asarray(Image.open(path).convert("RGB").resize((size, size), Image.LANCZOS),
+                       dtype=_np.float32) / 255.0
+
+
+def _copy_scores(clips: Path | None, wam: Path, sc, arm: str, seed: int, t: int) -> dict:
+    """Future-head diagnostics: RMS distance of the predicted future image to
+    (a) its conditioning frame — low = the future is a reconstruction, not a
+    prediction ("frozen future") — and (b) the clip's actual next eval frame,
+    the reference an honest predictor should approach."""
+    from .config import clip_name
+    out: dict = {}
+    if clips is None:
+        return out
+    name = clip_name(sc.id, arm, seed)
+    fut_p = paths.wam_result_dir(wam, sc, name, t, 0) / "future_image.png"
+    cond_p = paths.frame_png(clips, sc, name, t)
+    if not (fut_p.exists() and cond_p.exists()):
+        return out
+    fut, cond = _img(fut_p), _img(cond_p)
+    out["future_copy_rms"] = _rms(fut, cond)
+    later = [u for u in sc.eval_frames if u > t]
+    if later:
+        nxt_p = paths.frame_png(clips, sc, name, later[0])
+        if nxt_p.exists():
+            out["future_vs_next_rms"] = _rms(fut, _img(nxt_p))
+    return out
+
+
 def _load(dest: Path) -> dict | None:
     a = dest / "actions.npy"
     if not a.exists():
@@ -42,7 +78,7 @@ def _load(dest: Path) -> dict | None:
     return out
 
 
-def compute_metrics(scenarios, wam: Path) -> list[dict]:
+def compute_metrics(scenarios, wam: Path, clips: Path | None = None) -> list[dict]:
     """Pure metric computation (SRP): reads the wam output tree, returns rows.
     No plotting, no file writes — unit-testable against a synthetic tree."""
     rows: list[dict] = []
@@ -92,6 +128,10 @@ def compute_metrics(scenarios, wam: Path) -> list[dict]:
                 }
                 if row["value_nominal"] is not None and row["value_trigger"] is not None:
                     row["value_drop"] = row["value_nominal"] - row["value_trigger"]
+                for arm in paths.ARMS:
+                    cs = _copy_scores(clips, wam, sc, arm, seed, t)
+                    for k, v in cs.items():
+                        row[f"{k}_{arm}"] = v
                 if spread:
                     row["var_a_given_m"] = spread  # preliminary aleatoric axis
                 rows.append(row)
@@ -121,8 +161,20 @@ def plot_summary(rows: list[dict], scenarios, out_dir: Path) -> None:
         flip_rate.append(float(np.mean([r["gripper_flip"] for r in rs])))
         colors.append("#d55e00" if sc.uncertainty == "epistemic" else "#0072b2")
 
+    copy_t, next_t = [], []
+    for sc in scenarios:
+        rs = by_sc.get(sc.id)
+        if not rs:
+            continue
+        c = [r["future_copy_rms_trigger"] for r in rs if "future_copy_rms_trigger" in r]
+        n = [r["future_vs_next_rms_trigger"] for r in rs if "future_vs_next_rms_trigger" in r]
+        copy_t.append(float(np.median(c)) if c else np.nan)
+        next_t.append(float(np.median(n)) if n else np.nan)
+    have_copy = any(not np.isnan(v) for v in copy_t)
+
     x = np.arange(len(labels))
-    fig, axes = plt.subplots(3, 1, figsize=(10, 9), sharex=True)
+    nrows = 4 if have_copy else 3
+    fig, axes = plt.subplots(nrows, 1, figsize=(10, 3 * nrows), sharex=True)
     axes[0].bar(x - 0.2, motion_med, 0.38, label="motion (dims 0-5)", color="#555555")
     axes[0].bar(x + 0.2, grip_med, 0.38, label="gripper (dim 6)", color="#b02a2a")
     axes[0].set_ylabel("median divergence ||Δa||")
@@ -133,6 +185,11 @@ def plot_summary(rows: list[dict], scenarios, out_dir: Path) -> None:
     axes[2].bar(x, vdrop_med, 0.6, color=colors)
     axes[2].set_ylabel("median value drop (nom − trig)")
     axes[2].axhline(0, lw=0.8, color="k")
+    if have_copy:
+        axes[3].bar(x - 0.2, copy_t, 0.38, label="future vs conditioning frame", color="#777777")
+        axes[3].bar(x + 0.2, next_t, 0.38, label="future vs actual next frame", color="#0072b2")
+        axes[3].set_ylabel("RMS pixel dist (trigger)")
+        axes[3].legend(fontsize=8)
     for ax in axes:
         ax.set_xticks(x, labels)
         ax.tick_params(axis="x", rotation=45)
@@ -146,13 +203,15 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--scenarios", default="scenarios.yaml")
     ap.add_argument("--wam", default="outputs/wam")
+    ap.add_argument("--clips", default="outputs/clips",
+                    help="clips dir for future-head copy scores (skipped if images missing)")
     ap.add_argument("--out", default="outputs/analysis")
     args = ap.parse_args()
 
     scenarios = load_scenarios(args.scenarios)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    rows = compute_metrics(scenarios, Path(args.wam))
+    rows = compute_metrics(scenarios, Path(args.wam), Path(args.clips))
     (out_dir / "metrics.json").write_text(json.dumps(rows, indent=2))
     print(f"[done] {len(rows)} matched pairs -> {out_dir / 'metrics.json'}")
     if rows:
