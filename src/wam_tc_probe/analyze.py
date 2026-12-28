@@ -64,7 +64,19 @@ def _copy_scores(clips: Path | None, wam: Path, sc, arm: str, seed: int, t: int)
     if later:
         nxt_p = paths.frame_png(clips, sc, name, later[0])
         if nxt_p.exists():
-            out["future_vs_next_rms"] = _rms(fut, _img(nxt_p))
+            nxt = _img(nxt_p)
+            out["future_vs_next_rms"] = _rms(fut, nxt)
+            # Motion-capture coefficient: project the predicted change onto the
+            # true change. alpha = <fut-cond, nxt-cond> / ||nxt-cond||^2.
+            # 1.0 = full true motion predicted, 0 = none (pure copy), negative
+            # = motion in the wrong direction. Distinguishes an attenuated
+            # prediction from a frozen one, which copy RMS alone cannot.
+            import numpy as _np
+            m = _np.asarray(nxt, _np.float32) - _np.asarray(cond, _np.float32)
+            d = _np.asarray(fut, _np.float32) - _np.asarray(cond, _np.float32)
+            mm = float((m * m).sum())
+            if mm > 0:
+                out["future_motion_alpha"] = float((d * m).sum() / mm)
     return out
 
 
