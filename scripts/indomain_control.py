@@ -82,6 +82,9 @@ def main() -> None:
                     default="pick up the black bowl between the plate and the ramekin and place it on the plate",
                     help="LIBERO task string; ideally the sample's own task")
     ap.add_argument("--denoise-steps", type=int, default=5)
+    ap.add_argument("--future-denoise-steps", type=int, default=1,
+                    help="denoising steps for the predicted future image; raise "
+                         "(e.g. 10) to test the undersampled-decode explanation")
     ap.add_argument("--flip-images", action="store_true",
                     help="set if the sample stores LIBERO-HDF5-oriented (upside-down) images")
     args = ap.parse_args()
@@ -100,7 +103,8 @@ def main() -> None:
 
     adapter = CosmosPolicyAdapter(args.ckpt, use_wrist=True, use_proprio=True,
                                   denoise_steps=args.denoise_steps,
-                                  flip_images=args.flip_images)
+                                  flip_images=args.flip_images,
+                                  future_denoise_steps=args.future_denoise_steps)
     if proprio is None:
         proprio = adapter.neutral_proprio()
     out = adapter.step(primary, wrist, np.asarray(proprio, dtype=np.float32),

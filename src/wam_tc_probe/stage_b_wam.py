@@ -84,7 +84,8 @@ class CosmosPolicyAdapter:
     """Cosmos Policy (LIBERO checkpoint) behind the WamAdapter protocol."""
 
     def __init__(self, ckpt: str, use_wrist: bool, use_proprio: bool,
-                 denoise_steps: int, flip_images: bool):
+                 denoise_steps: int, flip_images: bool,
+                 future_denoise_steps: int = 1):
         cfg_mod = importlib.import_module(CONFIG_MODULE)
         PolicyEvalConfig = cfg_mod.PolicyEvalConfig
 
@@ -105,7 +106,7 @@ class CosmosPolicyAdapter:
             trained_with_image_aug=True,
             use_jpeg_compression=True,
             num_denoising_steps_action=denoise_steps,
-            num_denoising_steps_future_state=1,
+            num_denoising_steps_future_state=future_denoise_steps,
             num_denoising_steps_value=1,
             # Quick Start sets True because raw LIBERO renders are upside-down;
             # our clips are generated upright -> default False (CLI flag).
@@ -286,6 +287,10 @@ def main() -> None:
     ap.add_argument("--no-proprio", action="store_true")
     ap.add_argument("--denoise-steps", type=int, default=5,
                     help="action denoising steps (Quick Start default: 5)")
+    ap.add_argument("--future-denoise-steps", type=int, default=1,
+                    help="denoising steps for the predicted future image "
+                         "(Quick Start default: 1). Raise to ablate whether the "
+                         "copy-like future is an undersampled decode.")
     ap.add_argument("--flip-images", action="store_true",
                     help="set if your anchors/frames follow LIBERO HDF5 orientation")
     ap.add_argument("--only", nargs="*", default=None)
@@ -296,7 +301,8 @@ def main() -> None:
                                   use_wrist=True,  # observation contract requires one
                                   use_proprio=not args.no_proprio,
                                   denoise_steps=args.denoise_steps,
-                                  flip_images=args.flip_images)
+                                  flip_images=args.flip_images,
+                                  future_denoise_steps=args.future_denoise_steps)
     run_probe(adapter, scenarios, Path(args.clips), Path(args.out),
               image_size=args.image_size, samples=args.samples,
               wrist_mode=args.wrist_mode, use_proprio=not args.no_proprio,
