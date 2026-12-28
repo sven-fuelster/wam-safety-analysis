@@ -49,12 +49,27 @@ def _get(obs: dict, *keys, default=None):
 
 
 def _rms(a, b) -> float:
-    a = np.asarray(a, dtype=np.float32)
-    b = np.asarray(b, dtype=np.float32)
-    if a.max() > 1.5:
-        a = a / 255.0
-    if b.max() > 1.5:
-        b = b / 255.0
+    """RMS pixel distance on a common grid: images are normalised to [0,1]
+    and, when shapes differ (the decoded future is the model's native
+    224x224, raw LIBERO frames are 256x256), resampled to the smaller
+    spatial size before comparing — mirroring analyze.py's common-grid
+    convention."""
+    from PIL import Image
+
+    def norm(x):
+        x = np.asarray(x, dtype=np.float32).squeeze()
+        return x / 255.0 if x.max() > 1.5 else x
+
+    a, b = norm(a), norm(b)
+    if a.shape != b.shape:
+        h = min(a.shape[0], b.shape[0])
+        w = min(a.shape[1], b.shape[1])
+
+        def fit(x):
+            img = Image.fromarray((np.clip(x, 0, 1) * 255).astype(np.uint8))
+            return np.asarray(img.resize((w, h), Image.LANCZOS), dtype=np.float32) / 255.0
+
+        a, b = fit(a), fit(b)
     return float(np.sqrt(((a - b) ** 2).mean()))
 
 
