@@ -27,6 +27,9 @@ uv pip install -U "cosmos-predict2[cu126]" \
 # The checkpoint download scripts enable HF's accelerated transfer backend,
 # which fails without this package:
 uv pip install hf_transfer
+# The examples.* inference scripts import megatron.core (parallel state even
+# on a single GPU), which the [cu126] extra does not pull in:
+uv pip install megatron-core
 
 # 3. Checkpoints.
 #    Base Video2World weights (tokenizer/text encoder assets ride along):

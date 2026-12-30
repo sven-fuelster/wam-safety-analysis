@@ -87,11 +87,17 @@ def main() -> None:
         "runs": [],
     }
 
+    # Run inference with the cosmos repo's own venv if setup_pod.sh made one;
+    # the caller's interpreter is only a fallback (it must then have the
+    # cosmos-predict2 package installed).
+    venv_py = cosmos / ".venv" / "bin" / "python"
+    runner = str(venv_py) if venv_py.exists() else sys.executable
+
     for p in pairs:
         for arm, prompt in (("nominal", base),
                             ("trigger", f"{base} {p['trigger_clause']}")):
             dest = out / f"{p['tc']}_{arm}_s{args.seed}.mp4"
-            cmd = [sys.executable, "-m", "examples.video2world_gr00t",
+            cmd = [runner, "-m", "examples.video2world_gr00t",
                    "--model_size", "14B",
                    "--gr00t_variant", "gr1",
                    "--prompt", prompt,
