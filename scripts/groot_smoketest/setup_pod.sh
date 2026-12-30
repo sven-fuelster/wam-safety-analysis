@@ -24,6 +24,9 @@ uv venv --python 3.10 --allow-existing
 source .venv/bin/activate
 uv pip install -U "cosmos-predict2[cu126]" \
   --extra-index-url https://nvidia-cosmos.github.io/cosmos-dependencies/cu126_torch260/simple
+# The checkpoint download scripts enable HF's accelerated transfer backend,
+# which fails without this package:
+uv pip install hf_transfer
 
 # 3. Checkpoints.
 #    Base Video2World weights (tokenizer/text encoder assets ride along):
