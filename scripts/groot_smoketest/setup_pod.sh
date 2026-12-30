@@ -7,7 +7,10 @@
 set -euo pipefail
 
 COSMOS_DIR="${COSMOS_DIR:-cosmos-predict2}"
-GR00T_CKPT="nvidia/Cosmos-Predict2-14B-Video2World-Sample-GR00T-Dreams-GR1"
+# NOTE the name: no "Video2World". NVIDIA's docs use an older long form
+# (...-14B-Video2World-Sample-...), which HF redirects, but the inference
+# code resolves checkpoints/nvidia/<this exact name>/model-480p-16fps.pt.
+GR00T_CKPT="nvidia/Cosmos-Predict2-14B-Sample-GR00T-Dreams-GR1"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # 0. The whole cosmos dependency set targets CUDA 12.6 + torch 2.6 (the
