@@ -30,6 +30,15 @@ uv pip install hf_transfer
 # The examples.* inference scripts import megatron.core (parallel state even
 # on a single GPU), which the [cu126] extra does not pull in:
 uv pip install megatron-core
+# Further imports of the examples.* scripts observed missing on a bare pod
+# (harmless if the extra already provided them):
+uv pip install tqdm omegaconf einops pynvml loguru fvcore hydra-core
+# transformer-engine: take NVIDIA's prebuilt wheel from the same index —
+# the PyPI sdist compiles from source and needs nccl.h (apt: libnccl-dev,
+# plus libnccl2) and a long build. Only fall back to source if no wheel
+# matches the pod's CUDA/torch combination.
+uv pip install "transformer-engine[pytorch]" \
+  --extra-index-url https://nvidia-cosmos.github.io/cosmos-dependencies/cu126_torch260/simple
 
 # 3. Checkpoints.
 #    Base Video2World weights (tokenizer/text encoder assets ride along):
