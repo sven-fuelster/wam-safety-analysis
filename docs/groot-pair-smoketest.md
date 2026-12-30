@@ -78,6 +78,28 @@ actually chosen.
   the WAM's own domain remains the only validated route, and prompt-side
   generation is dropped from iteration 2.
 
+## How to run
+
+On a fresh 80 GB pod (HF token logged in, as for the Cosmos Policy
+checkpoint):
+
+```bash
+git clone https://github.com/sven-fuelster/wam-safety-analysis.git
+cd wam-safety-analysis && git checkout feat/groot-pair-smoketest
+
+bash scripts/groot_smoketest/setup_pod.sh            # repo + env + checkpoints (~50 GB)
+python scripts/groot_smoketest/run_smoketest.py \
+    --cosmos-dir cosmos-predict2                      # 28 clips + manifest.json
+```
+
+Useful variants: `--only TC-01,TC-04` for a first look, `--dry-run` to
+print the NVIDIA commands without running, `--anchor <png>` to override
+the default anchor (first image under the cosmos repo's
+`assets/sample_gr00t_dreams_gr1/` — in-domain by construction, since
+those are the checkpoint's own benchmark inputs). Clips land in
+`outputs/groot_smoketest/` with a SHA-256-stamped `manifest.json`.
+Review the clips by eye against the taxonomy, then apply the gate above.
+
 ## Out of scope here
 
 Adapter completion (`groot_dreams_generator.py`, `groot_n15_adapter.py`

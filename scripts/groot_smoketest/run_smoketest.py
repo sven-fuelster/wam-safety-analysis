@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Run the GR00T-Dreams-GR1 smoke test: 14 nominal/trigger minimal pairs.
+
+Drives NVIDIA's own inference script (``examples.video2world_gr00t``) —
+no harness integration; the question is generator capability, per
+docs/groot-pair-smoketest.md. Minimal-pair discipline as in iteration 0:
+shared anchor image, shared seed, prompts differ only in the trigger
+clause.
+
+Usage (after scripts/groot_smoketest/setup_pod.sh):
+
+    python scripts/groot_smoketest/run_smoketest.py \
+        --cosmos-dir cosmos-predict2 \
+        [--anchor <png>] [--seed 0] [--out outputs/groot_smoketest] \
+        [--only TC-01,TC-04] [--dry-run]
+
+The anchor defaults to the first PNG under the cosmos repo's
+``assets/sample_gr00t_dreams_gr1/`` (in-domain by construction: these are
+the checkpoint's own benchmark inputs). The anchor and every prompt are
+archived with SHA-256 in ``manifest.json``.
+
+Verified against the NVIDIA docs (Dec 2026): the examples.* scripts take
+--prompt, --input_path, --save_path, --seed (default 0),
+--prompt_prefix and --disable_guardrail; the GR00T variant selects its
+post-trained DiT via --gr00t_variant. If a flag is rejected, check
+``python -m examples.video2world_gr00t --help`` inside the cosmos repo —
+NVIDIA moves flags between versions.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--cosmos-dir", type=Path, required=True,
+                    help="checkout of nvidia-cosmos/cosmos-predict2 (with checkpoints/)")
+    ap.add_argument("--anchor", type=Path, default=None,
+                    help="anchor PNG; default: first of assets/sample_gr00t_dreams_gr1/*.png")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--out", type=Path, default=Path("outputs/groot_smoketest"))
+    ap.add_argument("--only", type=str, default=None,
+                    help="comma-separated TC ids to run (e.g. TC-01,TC-04)")
+    ap.add_argument("--guardrail", action="store_true",
+                    help="keep NVIDIA's guardrail on (default off, so no clip is skipped)")
+    ap.add_argument("--dry-run", action="store_true", help="print commands only")
+    args = ap.parse_args()
+
+    cosmos = args.cosmos_dir.resolve()
+    anchor = args.anchor
+    if anchor is None:
+        candidates = sorted((cosmos / "assets" / "sample_gr00t_dreams_gr1").glob("*.png"))
+        if not candidates:
+            sys.exit("[err] no anchor found under assets/sample_gr00t_dreams_gr1/ — pass --anchor")
+        anchor = candidates[0]
+    anchor = anchor.resolve()
+
+    catalog = json.loads((HERE / "prompts.json").read_text())
+    base = catalog["nominal_base"]
+    pairs = catalog["pairs"]
+    if args.only:
+        keep = {t.strip() for t in args.only.split(",")}
+        pairs = [p for p in pairs if p["tc"] in keep]
+
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+
+    manifest = {
+        "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "anchor": str(anchor),
+        "anchor_sha256": sha256(anchor),
+        "seed": args.seed,
+        "nominal_base": base,
+        "runs": [],
+    }
+
+    for p in pairs:
+        for arm, prompt in (("nominal", base),
+                            ("trigger", f"{base} {p['trigger_clause']}")):
+            dest = out / f"{p['tc']}_{arm}_s{args.seed}.mp4"
+            cmd = [sys.executable, "-m", "examples.video2world_gr00t",
+                   "--model_size", "14B",
+                   "--gr00t_variant", "gr1",
+                   "--prompt", prompt,
+                   "--prompt_prefix", "",
+                   "--input_path", str(anchor),
+                   "--seed", str(args.seed),
+                   "--save_path", str(dest)]
+            if not args.guardrail:
+                cmd.append("--disable_guardrail")
+            manifest["runs"].append({"tc": p["tc"], "arm": arm, "carrier": p["carrier"],
+                                     "prompt": prompt, "save_path": str(dest)})
+            print(f"[run] {p['tc']} {arm} -> {dest.name}")
+            if args.dry_run:
+                print("      " + " ".join(cmd))
+                continue
+            subprocess.run(cmd, cwd=cosmos, check=True)
+
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    print(f"[done] {len(manifest['runs'])} clips planned/produced; manifest at {out/'manifest.json'}")
+    print("[next] human validity review per docs/groot-pair-smoketest.md (five-way taxonomy), "
+          "then apply the pre-registered decision gate.")
+
+
+if __name__ == "__main__":
+    main()

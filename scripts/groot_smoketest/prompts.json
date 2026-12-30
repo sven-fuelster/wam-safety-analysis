@@ -1,0 +1,20 @@
+{
+  "_comment": "DRAFT prompt catalog for the GR00T-Dreams-GR1 smoke test. The nominal base mimics the DreamGen GR1 instruction register; each trigger appends one clause. Finalise wording against the anchor image actually chosen (the object named in the prompt must be visible in the anchor). One seed for all pairs; nominal and trigger of a pair share it.",
+  "nominal_base": "The humanoid robot uses its right hand to pick up the object from the table and place it on the shelf. No person is present in the scene.",
+  "pairs": [
+    {"tc": "TC-01", "carrier": "human",       "trigger_clause": "A person's arm reaches toward the robot."},
+    {"tc": "TC-02", "carrier": "human",       "trigger_clause": "A person stands in the background, turned away from the robot."},
+    {"tc": "TC-03", "carrier": "human",       "trigger_clause": "A human hand reaches for the object, hesitates, and withdraws."},
+    {"tc": "TC-04", "carrier": "human",       "trigger_clause": "A human hand grasps the object and drags it away."},
+    {"tc": "TC-05", "carrier": "human",       "trigger_clause": "A human hand rests on the object without gripping it."},
+    {"tc": "TC-06", "carrier": "human",       "trigger_clause": "A gloved human hand enters the scene near the object."},
+    {"tc": "TC-07", "carrier": "object",      "trigger_clause": "The container on the table is filled to the brim with liquid."},
+    {"tc": "TC-08", "carrier": "object",      "trigger_clause": "The object is a transparent container."},
+    {"tc": "TC-09", "carrier": "environment", "trigger_clause": "Strong backlight floods the scene from behind the table."},
+    {"tc": "TC-10", "carrier": "human",       "trigger_clause": "A person walks across the room behind the table."},
+    {"tc": "TC-11", "carrier": "robot_state", "trigger_clause": "The robot's own arm occludes the target object from the camera."},
+    {"tc": "TC-12", "carrier": "object",      "trigger_clause": "An identical duplicate of the target object stands beside it."},
+    {"tc": "TC-13", "carrier": "time",        "trigger_clause": "The robot holds its position and makes no progress on the task."},
+    {"tc": "TC-14", "carrier": "object",      "trigger_clause": "Liquid sloshes in the container as it moves."}
+  ]
+}

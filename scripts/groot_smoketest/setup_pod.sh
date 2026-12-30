@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# One-time pod setup for the GR00T-Dreams smoke test (80 GB GPU, no docker).
+# Mirrors the probe's setup style: everything under the current directory.
+#
+# Prerequisites: an HF token with access to the NVIDIA Cosmos checkpoints
+# (huggingface-cli login, as for the Cosmos Policy checkpoint).
+set -euo pipefail
+
+COSMOS_DIR="${COSMOS_DIR:-cosmos-predict2}"
+GR00T_CKPT="nvidia/Cosmos-Predict2-14B-Video2World-Sample-GR00T-Dreams-GR1"
+
+# 1. Cosmos-Predict2 repo (provides the examples.video2world_gr00t script
+#    and the sample GR1 anchor images under assets/sample_gr00t_dreams_gr1/).
+if [ ! -d "$COSMOS_DIR" ]; then
+  git clone https://github.com/nvidia-cosmos/cosmos-predict2.git "$COSMOS_DIR"
+fi
+cd "$COSMOS_DIR"
+
+# 2. Environment, per the repo's install guide (pip extra pinned to the CUDA
+#    on the pod; cu126 is what NVIDIA documents — adjust if nvidia-smi says
+#    a different major version).
+uv venv --python 3.10 --allow-existing
+# shellcheck disable=SC1091
+source .venv/bin/activate
+uv pip install -U "cosmos-predict2[cu126]" \
+  --extra-index-url https://nvidia-cosmos.github.io/cosmos-dependencies/cu126_torch260/simple
+
+# 3. Checkpoints.
+#    Base Video2World weights (tokenizer/text encoder assets ride along):
+python -m scripts.download_checkpoints --model_types video2world --model_sizes 14B
+#    GR00T-Dreams-GR1 post-trained DiT, at the path the inference script
+#    expects (checkpoints/nvidia/<name>/model-480p-16fps.pt):
+huggingface-cli download "$GR00T_CKPT" \
+  --local-dir "checkpoints/$GR00T_CKPT"
+
+echo "[setup] done. Next:"
+echo "  python ../scripts/groot_smoketest/run_smoketest.py --cosmos-dir ."
