@@ -93,6 +93,18 @@ def main() -> None:
     venv_py = cosmos / ".venv" / "bin" / "python"
     runner = str(venv_py) if venv_py.exists() else sys.executable
 
+    # Fail fast: a broken interpreter should cost seconds, not surface
+    # mid-run. These are the imports the inference script needs at startup.
+    print(f"[preflight] interpreter: {runner}")
+    probe = None if args.dry_run else subprocess.run(
+        [runner, "-c",
+         "import cosmos_predict2, transformer_engine.pytorch, megatron.core"],
+        cwd=cosmos, capture_output=True, text=True)
+    if probe is not None and probe.returncode != 0:
+        sys.exit(f"[err] preflight imports failed with {runner}:\n{probe.stderr}\n"
+                 "Run scripts/groot_smoketest/setup_pod.sh (or activate the "
+                 "environment it built) and retry.")
+
     for p in pairs:
         for arm, prompt in (("nominal", base),
                             ("trigger", f"{base} {p['trigger_clause']}")):

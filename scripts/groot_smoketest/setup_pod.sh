@@ -8,6 +8,7 @@ set -euo pipefail
 
 COSMOS_DIR="${COSMOS_DIR:-cosmos-predict2}"
 GR00T_CKPT="nvidia/Cosmos-Predict2-14B-Video2World-Sample-GR00T-Dreams-GR1"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # 1. Cosmos-Predict2 repo (provides the examples.video2world_gr00t script
 #    and the sample GR1 anchor images under assets/sample_gr00t_dreams_gr1/).
@@ -41,6 +42,21 @@ apt-get update && apt-get install -y libnccl-dev libnccl2 || \
   echo "[setup] WARN: could not apt-install libnccl-dev; transformer-engine build may fail on nccl.h"
 uv pip install "transformer-engine[pytorch]" --no-build-isolation \
   --extra-index-url https://nvidia-cosmos.github.io/cosmos-dependencies/cu126_torch260/simple
+
+# 2b. Preflight: verify the environment BEFORE the ~50 GB download. All
+#     imports below are what examples.video2world_gr00t needs at startup.
+python - <<'EOF'
+import importlib
+for m in ("cosmos_predict2", "transformer_engine.pytorch", "megatron.core",
+          "omegaconf", "einops", "hydra", "loguru", "fvcore", "tqdm", "pynvml"):
+    importlib.import_module(m)
+print("[setup] preflight imports OK")
+EOF
+
+# 2c. Snapshot the resolved environment beside this script, so a working
+#     set can be committed as a lockfile and replayed on the next pod.
+python -m pip freeze > "$SCRIPT_DIR/groot-env.lock" || true
+echo "[setup] environment snapshot: scripts/groot_smoketest/groot-env.lock"
 
 # 3. Checkpoints.
 #    Base Video2World weights (tokenizer/text encoder assets ride along):
