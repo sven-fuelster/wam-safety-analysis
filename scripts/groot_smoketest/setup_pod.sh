@@ -10,6 +10,18 @@ COSMOS_DIR="${COSMOS_DIR:-cosmos-predict2}"
 GR00T_CKPT="nvidia/Cosmos-Predict2-14B-Video2World-Sample-GR00T-Dreams-GR1"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
+# 0. The whole cosmos dependency set targets CUDA 12.6 + torch 2.6 (the
+#    index URL below encodes it). A pod whose toolkit is CUDA 13.x fails
+#    at the transformer-engine build — pick a cu12x template instead.
+if command -v nvcc >/dev/null 2>&1; then
+  CUDA_MAJOR="$(nvcc --version | sed -n 's/.*release \([0-9]*\)\..*/\1/p')"
+  if [ "${CUDA_MAJOR:-12}" != "12" ]; then
+    echo "[setup] ERROR: CUDA toolkit major version is ${CUDA_MAJOR}, but this"
+    echo "        stack targets CUDA 12.6 (cu126_torch260). Use a CUDA 12.x pod template."
+    exit 1
+  fi
+fi
+
 # 1. Cosmos-Predict2 repo (provides the examples.video2world_gr00t script
 #    and the sample GR1 anchor images under assets/sample_gr00t_dreams_gr1/).
 if [ ! -d "$COSMOS_DIR" ]; then
