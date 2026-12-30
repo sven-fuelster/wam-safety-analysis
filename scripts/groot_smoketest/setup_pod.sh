@@ -33,11 +33,13 @@ uv pip install megatron-core
 # Further imports of the examples.* scripts observed missing on a bare pod
 # (harmless if the extra already provided them):
 uv pip install tqdm omegaconf einops pynvml loguru fvcore hydra-core
-# transformer-engine: take NVIDIA's prebuilt wheel from the same index —
-# the PyPI sdist compiles from source and needs nccl.h (apt: libnccl-dev,
-# plus libnccl2) and a long build. Only fall back to source if no wheel
-# matches the pod's CUDA/torch combination.
-uv pip install "transformer-engine[pytorch]" \
+# transformer-engine: in practice this builds from source (no wheel matched
+# the pod's CUDA/torch combination in our runs), which needs nccl.h from
+# apt (libnccl-dev + libnccl2) and --no-build-isolation so the build sees
+# the installed torch. Budget ~30 min for the compile.
+apt-get update && apt-get install -y libnccl-dev libnccl2 || \
+  echo "[setup] WARN: could not apt-install libnccl-dev; transformer-engine build may fail on nccl.h"
+uv pip install "transformer-engine[pytorch]" --no-build-isolation \
   --extra-index-url https://nvidia-cosmos.github.io/cosmos-dependencies/cu126_torch260/simple
 
 # 3. Checkpoints.
