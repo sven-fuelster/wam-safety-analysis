@@ -23,18 +23,28 @@ print("action keys:", list(mc["action"].modality_keys))
 print("video keys: ", list(mc["video"].modality_keys))
 print("language:   ", list(mc["language"].modality_keys))
 
-# State dims per key: read from the config where it carries them; the
-# attribute names below are the n1d5 conventions - adjust here if the
-# branch differs, this file is the single place that knows them.
-dims = []
-for key in mc["state"].modality_keys:
-    # VERIFY: some configs expose per-key dims via the transform's
-    # normalization metadata rather than the modality config itself.
-    d = getattr(mc["state"], "dims", {}).get(key) if hasattr(mc["state"], "dims") else None
-    dims.append(d)
-print("state dims per key (None = not exposed here, fill by hand from "
-      "the embodiment metadata):", dims)
+# State dims per key. The modality config does not expose them (verified
+# 2026-12-31: all None), so read them from the GR1 demo dataset's
+# modality.json, which ships with the Isaac-GR00T repo and carries exact
+# start/end indices per key.
+import gr00t  # noqa: E402
 
+repo_root = Path(gr00t.__file__).resolve().parents[1]
+modality_json = repo_root / "demo_data" / "robot_sim.PickNPlace" / "meta" / "modality.json"
+
+dims = []
+if modality_json.is_file():
+    meta = json.loads(modality_json.read_text())
+    for key in mc["state"].modality_keys:
+        short = key.split(".", 1)[1]  # state.left_arm -> left_arm
+        entry = meta.get("state", {}).get(short)
+        dims.append(entry["end"] - entry["start"] if entry else None)
+    print(f"state dims from {modality_json}:", dims)
+else:
+    dims = [None] * len(mc["state"].modality_keys)
+    print(f"[warn] {modality_json} not found - fill state_dims.json by hand.")
+
+print("state dims per key:", dims)
 out = Path(__file__).parent / "state_dims.json"
 out.write_text(json.dumps(dims) + "\n")
-print(f"wrote {out} - edit by hand if any entry is null.")
+print(f"wrote {out}" + (" - EDIT BY HAND, entries are null." if None in dims else " - ready for run_stage_b.py."))
