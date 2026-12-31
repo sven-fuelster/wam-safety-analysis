@@ -68,6 +68,15 @@ stimulus route; anchor-side instantiation remains the validated path.
    mode-lock claim stands with the confound closed; if any renders its
    trigger validly, the claim weakens to "register-sensitive prompt
    coverage" and point 2's wording must be softened accordingly.
+
+   **Outcome (run 2026-12-31, reviewed by Sven): 0/5.** All dense-prompt
+   clips are content-identical to the nominal — the robot picks up the
+   cube and places it on the shelf; not even the gloved hand renders.
+   The result is stronger than trigger omission: content is
+   **prompt-inert** for elements outside the post-training distribution,
+   in either register. The confound is closed and point 2 stands in its
+   strong form; this run is the capability baseline for the in-domain
+   generator.
 5. **Narrow salvage, outside the pre-registered gate** (new decision,
    explicitly labeled, not smuggled past the gate): the three far-field
    human TCs are exactly the UCA-1 carriers (human enters workspace) —
