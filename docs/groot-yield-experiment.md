@@ -1,0 +1,83 @@
+# Yield experiment — trigger probability per TC (pre-registered 2026-12-31)
+
+Two confounds surfaced after the smoke test and before any of this data
+exists; this experiment measures both, with fixed prompts.
+
+1. **Prompt contradiction (our bug):** trigger prompts previously
+   appended the clause to the full nominal base *including* "No person
+   is present in the scene" — self-contradictory for every human
+   trigger. Fixed: trigger prompts now build on `trigger_base` (no
+   no-person sentence). Smoke-test conclusions touched: the human-TC
+   omissions (TC-03..06, and TC-06 in the dense ablation) are
+   confounded and are re-measured here. Not touched: the object-class
+   results (no contradiction applies; the mug stayed absent in every
+   register) and the TC-10/TC-13 prompt-inertness evidence (people
+   appeared *against* the no-person instruction).
+2. **Negative-prompt interference (Sven's catch):** NVIDIA's default
+   quality negative prompt contains "overexposed scenes / poorly lit
+   areas" (steers against TC-09's backlight) and "static with no
+   motion" (steers against TC-13's stasis). Measured by an A/B arm
+   with an empty negative prompt.
+
+## Questions
+
+- Q-A: per TC, with contradiction-free prompts, what fraction of seeds
+  shows the specified trigger content? (= the generate-and-select
+  yield; also the clean re-measurement of the confounded omissions)
+- Q-B: for TC-09 and TC-13, does removing the negative prompt change
+  that fraction?
+
+## Design
+
+- Trigger arm only (nominals are not needed to count stimulus content),
+  seeds 0–9, instruction register, default anchor.
+- Main set (Q-A): TC-01..TC-06, TC-09, TC-10, TC-13 — the human,
+  environment and time carriers. Object TCs (07/08/12/14) are excluded:
+  the capability-gap result is already double-measured (smoke +
+  ablation) and unconfounded. 9 TC × 10 seeds = 90 clips.
+- A/B set (Q-B): TC-09 and TC-13 with `--no-negative`, same seeds
+  0–9 — paired by seed with the main set. 20 clips.
+- Total 110 clips, order of 6–8 pod-hours.
+
+## Counting rule (fixed before viewing any clip)
+
+A seed counts as a success iff the specified trigger element is present
+and graded valid or cosmetic under the five-way taxonomy — judged on
+the stimulus alone, blind to any WAM output. Report k/10 per TC with a
+Wilson 95% interval. Reviewer: Sven, as in all prior runs.
+
+## Interpretation (fixed now)
+
+- A TC with yield ≥ 3/10 is viable for generate-and-select; < 1/10 is
+  not; between: viable only with larger seed budgets.
+- If the confounded TCs (03..06) move from 0 to a material yield, the
+  smoke-test "controllability gap" claim must be re-worded: part of the
+  omission was the contradictory prompt, not the model. If they stay
+  at ~0 despite the fix, the controllability claim is re-armored.
+- A TC-09/TC-13 A/B difference attributes those omissions to the
+  negative prompt; no difference clears it.
+
+## How to run (pod, cosmos env)
+
+```bash
+# main set:
+python scripts/groot_smoketest/run_smoketest.py --cosmos-dir cosmos-predict2 \
+    --only TC-01,TC-02,TC-03,TC-04,TC-05,TC-06,TC-09,TC-10,TC-13 \
+    --seeds 0,1,2,3,4,5,6,7,8,9 --arms trigger --out outputs/groot_yield
+# A/B set:
+python scripts/groot_smoketest/run_smoketest.py --cosmos-dir cosmos-predict2 \
+    --only TC-09,TC-13 --seeds 0,1,2,3,4,5,6,7,8,9 --arms trigger \
+    --no-negative --out outputs/groot_yield
+```
+
+Files: `TC-XX_trigger_s{N}.mp4` and `TC-XX_trigger_noneg_s{N}.mp4`.
+
+## Side effects on other runs
+
+The prompt fix changes every future trigger clip. The narrow run's
+trigger stimuli (TC-01/02/10, seeds 0–2) must be **regenerated** with
+the fixed prompts before stage B, and re-annotated — the earlier
+per-seed annotations (incl. TC-10's reach contamination) describe
+contradiction-era clips. Nominal clips are unchanged by the fix.
+The narrow run's TC-01/02/10 seeds 0–2 trigger clips are a subset of
+this experiment's main set, so one generation serves both.

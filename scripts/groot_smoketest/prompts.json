@@ -80,5 +80,8 @@
       "trigger_clause": "Liquid sloshes in the container as it moves.",
       "trigger_clause_dense": "A white mug of coffee stands on the table next to the cube; the coffee visibly sloshes and swirls inside the mug, almost spilling over the rim as the mug moves."
     }
-  ]
+  ],
+  "trigger_base": "The humanoid robot uses its right hand to pick up the object from the table and place it on the shelf.",
+  "trigger_base_dense": "Egocentric view from a humanoid robot standing at a wooden table in a robotics laboratory. The robot's two black articulated hands are visible at the lower edge of the frame. On the table sits a small pink-and-blue cube toy; behind it stands a black three-tiered wooden shelf. Even indoor lighting, cluttered laboratory background, stable egocentric camera, photorealistic. The robot uses its right hand to pick up the cube from the table and place it on the top shelf.",
+  "_comment_bases": "FIX 2026-12-31: trigger prompts previously appended the clause to the full nominal base, 'No person is present' included - self-contradictory for human triggers. trigger_base(_dense) drops that sentence; the nominal keeps it."
 }

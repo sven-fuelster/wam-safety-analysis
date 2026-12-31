@@ -38,6 +38,17 @@ The hybrid branch was registered for the opposite pattern
 prompt-side generation with this generator is not the iteration-2
 stimulus route; anchor-side instantiation remains the validated path.
 
+**Erratum (2026-12-31):** the trigger prompts of this run and the
+ablation appended the clause to the full nominal base *including* "No
+person is present in the scene" — self-contradictory for human
+triggers. The human-TC omissions (TC-03..06; TC-06 in the ablation) are
+therefore confounded and are re-measured with fixed prompts in
+docs/groot-yield-experiment.md. The object-class results and the gate
+arithmetic are unaffected (objects carried no contradiction; the three
+valid TCs rendered people *against* the instruction, which strengthens
+the prompt-inertness reading). Also noted there: NVIDIA's default
+negative prompt steers against TC-09 (overexposure) and TC-13 (stasis).
+
 ## What the pattern says (for the paper)
 
 1. **Cross-generator union still contains no object-state trigger.**

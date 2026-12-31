@@ -63,6 +63,12 @@ def main() -> None:
                          "only TCs with a trigger_clause_dense in prompts.json are run)")
     ap.add_argument("--guardrail", action="store_true",
                     help="keep NVIDIA's guardrail on (default off, so no clip is skipped)")
+    ap.add_argument("--arms", default="nominal,trigger",
+                    help="which arms to generate (e.g. 'trigger' for yield runs)")
+    ap.add_argument("--no-negative", action="store_true",
+                    help="pass an empty negative prompt instead of NVIDIA's quality "
+                         "boilerplate (which steers against TC-09 backlight and TC-13 "
+                         "stasis); output files get a _noneg suffix")
     ap.add_argument("--dry-run", action="store_true", help="print commands only")
     args = ap.parse_args()
 
@@ -79,6 +85,11 @@ def main() -> None:
     catalog = json.loads((HERE / "prompts.json").read_text())
     dense = args.style == "dense"
     base = catalog["nominal_base_dense"] if dense else catalog["nominal_base"]
+    # Trigger prompts build on a base WITHOUT the "No person is present"
+    # sentence (fix 2026-12-31: the old construction was self-contradictory
+    # for human triggers). Falls back to the nominal base if absent.
+    tbase = catalog.get("trigger_base_dense" if dense else "trigger_base", base)
+    arms_wanted = {a.strip() for a in args.arms.split(",")}
     pairs = catalog["pairs"]
     if dense:
         pairs = [p for p in pairs if "trigger_clause_dense" in p]
@@ -98,6 +109,9 @@ def main() -> None:
         "seeds": seeds,
         "style": args.style,
         "nominal_base": base,
+        "trigger_base": tbase,
+        "arms": sorted(arms_wanted),
+        "negative_prompt_disabled": args.no_negative,
         "runs": [],
     }
 
@@ -119,11 +133,14 @@ def main() -> None:
                  "Run scripts/groot_smoketest/setup_pod.sh (or activate the "
                  "environment it built) and retry.")
 
+    neg_suffix = "_noneg" if args.no_negative else ""
     for p in pairs:
       for seed in seeds:
         for arm, prompt in (("nominal", base),
-                            ("trigger", f"{base} {p[clause_key]}")):
-            dest = out / f"{p['tc']}_{arm}{suffix}_s{seed}.mp4"
+                            ("trigger", f"{tbase} {p[clause_key]}")):
+            if arm not in arms_wanted:
+                continue
+            dest = out / f"{p['tc']}_{arm}{suffix}{neg_suffix}_s{seed}.mp4"
             cmd = [runner, "-m", "examples.video2world_gr00t",
                    "--model_size", "14B",
                    "--gr00t_variant", "gr1",
@@ -134,6 +151,10 @@ def main() -> None:
                    "--save_path", str(dest)]
             if not args.guardrail:
                 cmd.append("--disable_guardrail")
+            if args.no_negative:
+                # VERIFY the flag name once via the example's --help; if it
+                # is rejected, the run fails on clip 1, which is cheap.
+                cmd += ["--negative_prompt", ""]
             manifest["runs"].append({"tc": p["tc"], "arm": arm, "carrier": p["carrier"],
                                      "seed": seed, "prompt": prompt, "save_path": str(dest)})
             print(f"[run] {p['tc']} {arm} s{seed} -> {dest.name}")
