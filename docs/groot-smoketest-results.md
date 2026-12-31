@@ -56,7 +56,19 @@ stimulus route; anchor-side instantiation remains the validated path.
 3. **Structural conclusion:** split the roles. Carriers belong to the
    anchor side (sim render or in-domain frames); triggers must be
    *imposed* (compositing / masked editing), not requested by prompt.
-4. **Narrow salvage, outside the pre-registered gate** (new decision,
+4. **Dense-prompt ablation (pre-registered 2026-12-31, before
+   generation).** The two generators were prompted in different
+   registers — Wan with full-scene descriptions, GR00T-Dreams with
+   DreamGen-style task instructions — each matching its own training
+   captions. This leaves a confound in point 2: the object-TC failures
+   could reflect prompt under-specification rather than mode-lock. The
+   ablation reruns TC-06/07/08/12/14 with Wan-style dense prompts
+   (`run_smoketest.py --style dense`; one seed, same anchor).
+   Interpretation, fixed now: if all five still fail as omissions, the
+   mode-lock claim stands with the confound closed; if any renders its
+   trigger validly, the claim weakens to "register-sensitive prompt
+   coverage" and point 2's wording must be softened accordingly.
+5. **Narrow salvage, outside the pre-registered gate** (new decision,
    explicitly labeled, not smuggled past the gate): the three far-field
    human TCs are exactly the UCA-1 carriers (human enters workspace) —
    the one UCA the iteration-0 probe reproduced. Running the GR00T pair

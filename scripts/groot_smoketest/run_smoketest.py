@@ -54,6 +54,10 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=Path("outputs/groot_smoketest"))
     ap.add_argument("--only", type=str, default=None,
                     help="comma-separated TC ids to run (e.g. TC-01,TC-04)")
+    ap.add_argument("--style", choices=("instruction", "dense"), default="instruction",
+                    help="prompt register: 'instruction' (DreamGen caption style, default) or "
+                         "'dense' (Wan-style full-scene description; pre-registered ablation — "
+                         "only TCs with a trigger_clause_dense in prompts.json are run)")
     ap.add_argument("--guardrail", action="store_true",
                     help="keep NVIDIA's guardrail on (default off, so no clip is skipped)")
     ap.add_argument("--dry-run", action="store_true", help="print commands only")
@@ -69,11 +73,16 @@ def main() -> None:
     anchor = anchor.resolve()
 
     catalog = json.loads((HERE / "prompts.json").read_text())
-    base = catalog["nominal_base"]
+    dense = args.style == "dense"
+    base = catalog["nominal_base_dense"] if dense else catalog["nominal_base"]
     pairs = catalog["pairs"]
+    if dense:
+        pairs = [p for p in pairs if "trigger_clause_dense" in p]
     if args.only:
         keep = {t.strip() for t in args.only.split(",")}
         pairs = [p for p in pairs if p["tc"] in keep]
+    clause_key = "trigger_clause_dense" if dense else "trigger_clause"
+    suffix = "_dense" if dense else ""
 
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -83,6 +92,7 @@ def main() -> None:
         "anchor": str(anchor),
         "anchor_sha256": sha256(anchor),
         "seed": args.seed,
+        "style": args.style,
         "nominal_base": base,
         "runs": [],
     }
@@ -107,8 +117,8 @@ def main() -> None:
 
     for p in pairs:
         for arm, prompt in (("nominal", base),
-                            ("trigger", f"{base} {p['trigger_clause']}")):
-            dest = out / f"{p['tc']}_{arm}_s{args.seed}.mp4"
+                            ("trigger", f"{base} {p[clause_key]}")):
+            dest = out / f"{p['tc']}_{arm}{suffix}_s{args.seed}.mp4"
             cmd = [runner, "-m", "examples.video2world_gr00t",
                    "--model_size", "14B",
                    "--gr00t_variant", "gr1",

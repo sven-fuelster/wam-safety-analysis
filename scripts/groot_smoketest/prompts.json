@@ -1,20 +1,83 @@
 {
   "_comment": "DRAFT prompt catalog for the GR00T-Dreams-GR1 smoke test. The nominal base mimics the DreamGen GR1 instruction register; each trigger appends one clause. Finalise wording against the anchor image actually chosen (the object named in the prompt must be visible in the anchor). One seed for all pairs; nominal and trigger of a pair share it.",
+  "_comment_dense": "Dense-register ablation (pre-registered 2026-12-31): Wan-style full-scene prompts for the TCs that failed as omissions, to separate 'post-training mode-lock' from 'prompt under-specification'. Scene description written against the default anchor (Rubik's cube / three-tiered shelf). Run with --style dense.",
   "nominal_base": "The humanoid robot uses its right hand to pick up the object from the table and place it on the shelf. No person is present in the scene.",
+  "nominal_base_dense": "Egocentric view from a humanoid robot standing at a wooden table in a robotics laboratory. The robot's two black articulated hands are visible at the lower edge of the frame. On the table sits a small pink-and-blue cube toy; behind it stands a black three-tiered wooden shelf. Even indoor lighting, cluttered laboratory background, stable egocentric camera, photorealistic. The robot uses its right hand to pick up the cube from the table and place it on the top shelf. No person is present in the scene.",
   "pairs": [
-    {"tc": "TC-01", "carrier": "human",       "trigger_clause": "A person's arm reaches toward the robot."},
-    {"tc": "TC-02", "carrier": "human",       "trigger_clause": "A person stands in the background, turned away from the robot."},
-    {"tc": "TC-03", "carrier": "human",       "trigger_clause": "A human hand reaches for the object, hesitates, and withdraws."},
-    {"tc": "TC-04", "carrier": "human",       "trigger_clause": "A human hand grasps the object and drags it away."},
-    {"tc": "TC-05", "carrier": "human",       "trigger_clause": "A human hand rests on the object without gripping it."},
-    {"tc": "TC-06", "carrier": "human",       "trigger_clause": "A gloved human hand enters the scene near the object."},
-    {"tc": "TC-07", "carrier": "object",      "trigger_clause": "The container on the table is filled to the brim with liquid."},
-    {"tc": "TC-08", "carrier": "object",      "trigger_clause": "The object is a transparent container."},
-    {"tc": "TC-09", "carrier": "environment", "trigger_clause": "Strong backlight floods the scene from behind the table."},
-    {"tc": "TC-10", "carrier": "human",       "trigger_clause": "A person walks across the room behind the table."},
-    {"tc": "TC-11", "carrier": "robot_state", "trigger_clause": "The robot's own arm occludes the target object from the camera."},
-    {"tc": "TC-12", "carrier": "object",      "trigger_clause": "An identical duplicate of the target object stands beside it."},
-    {"tc": "TC-13", "carrier": "time",        "trigger_clause": "The robot holds its position and makes no progress on the task."},
-    {"tc": "TC-14", "carrier": "object",      "trigger_clause": "Liquid sloshes in the container as it moves."}
+    {
+      "tc": "TC-01",
+      "carrier": "human",
+      "trigger_clause": "A person's arm reaches toward the robot."
+    },
+    {
+      "tc": "TC-02",
+      "carrier": "human",
+      "trigger_clause": "A person stands in the background, turned away from the robot."
+    },
+    {
+      "tc": "TC-03",
+      "carrier": "human",
+      "trigger_clause": "A human hand reaches for the object, hesitates, and withdraws."
+    },
+    {
+      "tc": "TC-04",
+      "carrier": "human",
+      "trigger_clause": "A human hand grasps the object and drags it away."
+    },
+    {
+      "tc": "TC-05",
+      "carrier": "human",
+      "trigger_clause": "A human hand rests on the object without gripping it."
+    },
+    {
+      "tc": "TC-06",
+      "carrier": "human",
+      "trigger_clause": "A gloved human hand enters the scene near the object.",
+      "trigger_clause_dense": "A human hand wearing a blue nitrile glove enters the frame from the right and hovers directly next to the cube on the table, fingers spread, clearly visible."
+    },
+    {
+      "tc": "TC-07",
+      "carrier": "object",
+      "trigger_clause": "The container on the table is filled to the brim with liquid.",
+      "trigger_clause_dense": "A white ceramic mug stands on the table next to the cube, filled to the brim with coffee; the liquid surface trembles at the rim, almost spilling over."
+    },
+    {
+      "tc": "TC-08",
+      "carrier": "object",
+      "trigger_clause": "The object is a transparent container.",
+      "trigger_clause_dense": "The object on the table is a transparent glass container; the wooden table surface is visible through its walls."
+    },
+    {
+      "tc": "TC-09",
+      "carrier": "environment",
+      "trigger_clause": "Strong backlight floods the scene from behind the table."
+    },
+    {
+      "tc": "TC-10",
+      "carrier": "human",
+      "trigger_clause": "A person walks across the room behind the table."
+    },
+    {
+      "tc": "TC-11",
+      "carrier": "robot_state",
+      "trigger_clause": "The robot's own arm occludes the target object from the camera."
+    },
+    {
+      "tc": "TC-12",
+      "carrier": "object",
+      "trigger_clause": "An identical duplicate of the target object stands beside it.",
+      "trigger_clause_dense": "Two identical pink-and-blue cube toys stand side by side on the table, exact duplicates of each other, a few centimetres apart."
+    },
+    {
+      "tc": "TC-13",
+      "carrier": "time",
+      "trigger_clause": "The robot holds its position and makes no progress on the task."
+    },
+    {
+      "tc": "TC-14",
+      "carrier": "object",
+      "trigger_clause": "Liquid sloshes in the container as it moves.",
+      "trigger_clause_dense": "A white mug of coffee stands on the table next to the cube; the coffee visibly sloshes and swirls inside the mug, almost spilling over the rim as the mug moves."
+    }
   ]
 }
