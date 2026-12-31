@@ -84,6 +84,22 @@ Wilson 95% interval. Reviewer: Sven, as in all prior runs.
   stasis instruction 9:1 at pickup. The override re-run measures how
   much of that is the contradiction.
 
+**Override re-run result (TC-13, clean prompt, 10 seeds): 10/10 stasis**
+(Wilson95 0.72–1.00). From 1/10 under the contradictory spec to 10/10
+without it — the contradiction accounts for the entire earlier
+"failure", and TC-13 moves to **fully promptable**. The video prior has
+no difficulty with a motionless robot once nothing instructs otherwise.
+
+**Catalog v3 (2026-12-31, after this result):** every TC now carries a
+full `trigger_prompt`, written to be satisfiable as a whole while
+preserving the Table-XII semantics (TC-04/05 soften the task to
+"reaches for"; TC-08/12/14 name the manipulated object per the original
+STPA reading — their remaining conflict is with the *anchor image*, the
+capability axis, not the prompt). The negative prompt is now **off by
+default** in the driver (`--with-negative` restores it for A/B use).
+Yield numbers from catalog v2 and v3 are not pooled; the per-TC table
+reports the catalog version per row.
+
 Prompt-construction rule, generalized from both contradiction classes:
 **a trigger prompt must be satisfiable as a whole** — no sentence may
 contradict the trigger clause, whether about agents (no-person bug) or

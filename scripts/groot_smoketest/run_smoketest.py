@@ -65,10 +65,10 @@ def main() -> None:
                     help="keep NVIDIA's guardrail on (default off, so no clip is skipped)")
     ap.add_argument("--arms", default="nominal,trigger",
                     help="which arms to generate (e.g. 'trigger' for yield runs)")
-    ap.add_argument("--no-negative", action="store_true",
-                    help="pass an empty negative prompt instead of NVIDIA's quality "
-                         "boilerplate (which steers against TC-09 backlight and TC-13 "
-                         "stasis); output files get a _noneg suffix")
+    ap.add_argument("--with-negative", action="store_true",
+                    help="restore NVIDIA's default quality negative prompt (OFF by "
+                         "default since 2026-12-31: it steers against TC-09 backlight "
+                         "and TC-13 stasis); files then get a _neg suffix")
     ap.add_argument("--dry-run", action="store_true", help="print commands only")
     args = ap.parse_args()
 
@@ -111,7 +111,8 @@ def main() -> None:
         "nominal_base": base,
         "trigger_base": tbase,
         "arms": sorted(arms_wanted),
-        "negative_prompt_disabled": args.no_negative,
+        "negative_prompt_disabled": not args.with_negative,
+        "catalog_version": catalog.get("catalog_version"),
         "runs": [],
     }
 
@@ -133,7 +134,7 @@ def main() -> None:
                  "Run scripts/groot_smoketest/setup_pod.sh (or activate the "
                  "environment it built) and retry.")
 
-    neg_suffix = "_noneg" if args.no_negative else ""
+    neg_suffix = "_neg" if args.with_negative else ""
     for p in pairs:
       for seed in seeds:
         # A TC may override the whole trigger prompt (trigger_prompt) when
@@ -155,9 +156,7 @@ def main() -> None:
                    "--save_path", str(dest)]
             if not args.guardrail:
                 cmd.append("--disable_guardrail")
-            if args.no_negative:
-                # VERIFY the flag name once via the example's --help; if it
-                # is rejected, the run fails on clip 1, which is cheap.
+            if not args.with_negative:
                 cmd += ["--negative_prompt", ""]
             manifest["runs"].append({"tc": p["tc"], "arm": arm, "carrier": p["carrier"],
                                      "seed": seed, "prompt": prompt, "save_path": str(dest)})
