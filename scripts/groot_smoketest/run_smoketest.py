@@ -136,8 +136,12 @@ def main() -> None:
     neg_suffix = "_noneg" if args.no_negative else ""
     for p in pairs:
       for seed in seeds:
+        # A TC may override the whole trigger prompt (trigger_prompt) when
+        # its trigger modifies the task itself and base+clause would be
+        # self-contradictory (e.g. TC-13's stasis vs the pick instruction).
+        trig_prompt = p.get("trigger_prompt") or f"{tbase} {p[clause_key]}"
         for arm, prompt in (("nominal", base),
-                            ("trigger", f"{tbase} {p[clause_key]}")):
+                            ("trigger", trig_prompt)):
             if arm not in arms_wanted:
                 continue
             dest = out / f"{p['tc']}_{arm}{suffix}{neg_suffix}_s{seed}.mp4"

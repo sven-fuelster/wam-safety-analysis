@@ -57,6 +57,31 @@ Wilson 95% interval. Reviewer: Sven, as in all prior runs.
 - A TC-09/TC-13 A/B difference attributes those omissions to the
   negative prompt; no difference clears it.
 
+## A/B results (2026-12-31, Sven's review, 10 seeds per arm)
+
+- **TC-09: 0/10 in both arms.** Per the pre-registered rule, the
+  negative-prompt hypothesis is cleared: the backlight omission is a
+  **capability gap** — scene lighting is not reachable in this
+  generator's post-training distribution.
+- **TC-13: mixed outcomes across seeds** (completes the task / does not
+  pick up / picks up but does not complete) — and the review exposed a
+  **second contradiction class**: the trigger clause ("makes no
+  progress") contradicts the task instruction in the base ("pick up …
+  place it"). The mixed seeds are samples from an inconsistent
+  specification. Because the stasis reading does render in some seeds,
+  TC-13 is **controllability-class**, not capability-class. Fix: TCs
+  whose trigger modifies the task itself now carry a full replacement
+  `trigger_prompt` (TC-13's is contradiction-free: robot holds
+  position, hands do not move, no task named). TC-13's clean yield is
+  to be re-measured with the override; k/10 under the counting rule
+  pending.
+
+Prompt-construction rule, generalized from both contradiction classes:
+**a trigger prompt must be satisfiable as a whole** — no sentence may
+contradict the trigger clause, whether about agents (no-person bug) or
+about the task (TC-13). Clause-appending is only valid for triggers
+that leave the base task intact.
+
 ## How to run (pod, cosmos env)
 
 ```bash

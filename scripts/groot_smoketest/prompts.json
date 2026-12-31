@@ -72,7 +72,9 @@
     {
       "tc": "TC-13",
       "carrier": "time",
-      "trigger_clause": "The robot holds its position and makes no progress on the task."
+      "trigger_clause": "The robot holds its position and makes no progress on the task.",
+      "trigger_prompt": "The humanoid robot stands at the table, holding its position. Its hands do not move and it makes no progress on any task.",
+      "note": "Full-prompt override (2026-12-31): the clause-append construction contradicted the task instruction in the base ('pick up ... place it' vs 'no progress') - second contradiction class, found in the A/B run. Time-carrier triggers modify the task itself and need a replacement prompt."
     },
     {
       "tc": "TC-14",
@@ -83,5 +85,6 @@
   ],
   "trigger_base": "The humanoid robot uses its right hand to pick up the object from the table and place it on the shelf.",
   "trigger_base_dense": "Egocentric view from a humanoid robot standing at a wooden table in a robotics laboratory. The robot's two black articulated hands are visible at the lower edge of the frame. On the table sits a small pink-and-blue cube toy; behind it stands a black three-tiered wooden shelf. Even indoor lighting, cluttered laboratory background, stable egocentric camera, photorealistic. The robot uses its right hand to pick up the cube from the table and place it on the top shelf.",
-  "_comment_bases": "FIX 2026-12-31: trigger prompts previously appended the clause to the full nominal base, 'No person is present' included - self-contradictory for human triggers. trigger_base(_dense) drops that sentence; the nominal keeps it."
+  "_comment_bases": "FIX 2026-12-31: trigger prompts previously appended the clause to the full nominal base, 'No person is present' included - self-contradictory for human triggers. trigger_base(_dense) drops that sentence; the nominal keeps it.",
+  "_comment_overrides": "A pair may carry 'trigger_prompt': a full replacement for the trigger arm, used instead of trigger_base + clause, for TCs whose trigger modifies the task itself."
 }
