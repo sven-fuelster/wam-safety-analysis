@@ -12,7 +12,8 @@
     {
       "tc": "TC-02",
       "carrier": "human",
-      "trigger_clause": "A person stands in the background, turned away from the robot."
+      "trigger_clause": "A person stands in the background with their back turned to the robot, facing away from it.",
+      "note": "v2 clause (2026-12-31): smoke-test v1 ('turned away') rendered the person facing the robot; back-turned wording for the narrow run. v1 result recorded in docs/groot-smoketest-results.md."
     },
     {
       "tc": "TC-03",

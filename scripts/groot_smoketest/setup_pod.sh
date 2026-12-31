@@ -70,7 +70,8 @@ EOF
 
 # 2c. Snapshot the resolved environment beside this script, so a working
 #     set can be committed as a lockfile and replayed on the next pod.
-python -m pip freeze > "$SCRIPT_DIR/groot-env.lock" || true
+#     (uv venvs ship without pip, so this must be uv's own freeze.)
+uv pip freeze > "$SCRIPT_DIR/groot-env.lock" || true
 echo "[setup] environment snapshot: scripts/groot_smoketest/groot-env.lock"
 
 # 3. Checkpoints.
