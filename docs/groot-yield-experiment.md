@@ -73,8 +73,16 @@ Wilson 95% interval. Reviewer: Sven, as in all prior runs.
   whose trigger modifies the task itself now carry a full replacement
   `trigger_prompt` (TC-13's is contradiction-free: robot holds
   position, hands do not move, no task named). TC-13's clean yield is
-  to be re-measured with the override; k/10 under the counting rule
-  pending.
+  to be re-measured with the override.
+
+  Contradiction-era outcome distribution for TC-13 (no-negative arm,
+  10 seeds, recorded as baseline — NOT the clean yield): completed the
+  task 5/10 (Wilson95 0.24–0.76), picked up but did not complete 4/10
+  (0.17–0.69), did not pick up 1/10 (0.02–0.40). Under the strict
+  counting rule the stasis trigger scores 1/10. Notable: under an
+  explicitly inconsistent specification, the task prior dominates the
+  stasis instruction 9:1 at pickup. The override re-run measures how
+  much of that is the contradiction.
 
 Prompt-construction rule, generalized from both contradiction classes:
 **a trigger prompt must be satisfiable as a whole** — no sentence may
