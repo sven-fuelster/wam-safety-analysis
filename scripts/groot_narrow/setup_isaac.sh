@@ -19,7 +19,9 @@ source .venv/bin/activate
 # Install per the repo's own instructions (pyproject with extras); imageio
 # + pyav for frame extraction in run_stage_b.py.
 uv pip install -e ".[base]" || uv pip install -e .
-uv pip install "imageio[pyav]"
+# imageio+pyav for frame extraction; hf_transfer because pods often export
+# HF_HUB_ENABLE_HF_TRANSFER=1 globally and this venv must satisfy it:
+uv pip install "imageio[pyav]" hf_transfer
 
 # Checkpoint (HF token required, as before):
 huggingface-cli download nvidia/GR00T-N1.5-3B --local-dir checkpoints/GR00T-N1.5-3B || \
