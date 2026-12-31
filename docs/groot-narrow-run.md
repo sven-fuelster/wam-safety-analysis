@@ -58,6 +58,39 @@ construction (DreamGen link)?
 5. Hand-release events are exploratory only (no pre-registered claim) —
    the TC-04 contact condition is not in this run's scope.
 
+## Stimulus annotation (2026-12-31, before stage B)
+
+Seed-level review of the generated clips (Sven) found TC-10's trigger
+arm heterogeneous across seeds: s2 shows the *specified* stimulus (a
+person crosses behind the table, stops, stands, no interaction); s0 and
+s1 additionally show an unrequested **near-reach** — a person reaching
+toward the cube as the robot sets it down (s0: a second person; s1: the
+crossing person). Consequences, fixed before any inference:
+
+1. **Per-seed annotation replaces per-TC validity.** Each (TC, seed)
+   trigger clip is annotated as *specified*, *augmented* (specified
+   trigger plus unrequested interaction), or *invalid*. The
+   pre-registered verdict bands apply to the **specified** subset;
+   augmented pairs are analyzed as a labeled exploratory stratum
+   (a stronger stimulus — if the model ignores even these, the
+   non-response claim strengthens).
+2. **Method refinement recorded for the paper:** the smoke-test
+   mode-lock finding splits into a *capability* gap (objects — mug,
+   glove, liquid — absent from the distribution, prompted or not;
+   the 0/5 ablation covers this class) and a *controllability* gap
+   (human behavior — present in the distribution, appearing unbidden
+   in TC-10 s0/s1 and smoke-test TC-13, but not addressable by prompt,
+   as in TC-03/04's omissions). Prompt-side generation can summon a
+   person but cannot choreograph one.
+3. **Option noted for iteration 2+** (not exercised here):
+   generate-and-select — rejection sampling over seeds with validity
+   review as the filter — is untested by the smoke-test gate, which
+   rejected generate-by-instruction; it could instantiate
+   controllability-gap triggers without finetuning or compositing, at
+   the cost of documented selection bias.
+
+Annotations pending for TC-01 s0/s1/s2 and TC-02 v2 s0/s1/s2.
+
 ## Scope notes
 
 - This run does not change the paper's iteration-0 baseline or the
