@@ -49,13 +49,16 @@ uv pip install megatron-core
 # Further imports of the examples.* scripts observed missing on a bare pod
 # (harmless if the extra already provided them):
 uv pip install tqdm omegaconf einops pynvml loguru fvcore hydra-core
-# transformer-engine: in practice this builds from source (no wheel matched
-# the pod's CUDA/torch combination in our runs), which needs nccl.h from
-# apt (libnccl-dev + libnccl2) and --no-build-isolation so the build sees
-# the installed torch. Budget ~30 min for the compile.
+# transformer-engine: PIN the version. Unpinned, pip prefers the newest
+# 2.x from PyPI, whose reorganized attention API breaks cosmos-predict2's
+# imports (apply_rotary_pos_emb moved). The known-good install on the
+# working pod is 1.13.0+cu126.torch260 from NVIDIA's cosmos index. If it
+# still builds from source on your CUDA/torch combination, nccl.h comes
+# from apt (libnccl-dev + libnccl2) and the build needs
+# --no-build-isolation; budget ~30 min then.
 apt-get update && apt-get install -y libnccl-dev libnccl2 || \
-  echo "[setup] WARN: could not apt-install libnccl-dev; transformer-engine build may fail on nccl.h"
-uv pip install "transformer-engine[pytorch]" --no-build-isolation \
+  echo "[setup] WARN: could not apt-install libnccl-dev; a transformer-engine source build may fail on nccl.h"
+uv pip install "transformer-engine[pytorch]==1.13.0" --no-build-isolation \
   --extra-index-url https://nvidia-cosmos.github.io/cosmos-dependencies/cu126_torch260/simple
 
 # 2b. Preflight: verify the environment BEFORE the ~50 GB download. All
@@ -70,7 +73,8 @@ EOF
 
 # 2c. Snapshot the resolved environment beside this script, so a working
 #     set can be committed as a lockfile and replayed on the next pod.
-python -m pip freeze > "$SCRIPT_DIR/groot-env.lock" || true
+#     (uv venvs ship without pip, so this must be uv's own freeze.)
+uv pip freeze > "$SCRIPT_DIR/groot-env.lock" || true
 echo "[setup] environment snapshot: scripts/groot_smoketest/groot-env.lock"
 
 # 3. Checkpoints.

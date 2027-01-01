@@ -51,6 +51,9 @@ def main() -> None:
     ap.add_argument("--anchor", type=Path, default=None,
                     help="anchor PNG; default: first of assets/sample_gr00t_dreams_gr1/*.png")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--seeds", type=str, default=None,
+                    help="comma-separated seed list (e.g. 0,1,2); overrides --seed. "
+                         "Each pair is generated once per seed, minimal-pair discipline per seed.")
     ap.add_argument("--out", type=Path, default=Path("outputs/groot_smoketest"))
     ap.add_argument("--only", type=str, default=None,
                     help="comma-separated TC ids to run (e.g. TC-01,TC-04)")
@@ -60,6 +63,12 @@ def main() -> None:
                          "only TCs with a trigger_clause_dense in prompts.json are run)")
     ap.add_argument("--guardrail", action="store_true",
                     help="keep NVIDIA's guardrail on (default off, so no clip is skipped)")
+    ap.add_argument("--arms", default="nominal,trigger",
+                    help="which arms to generate (e.g. 'trigger' for yield runs)")
+    ap.add_argument("--with-negative", action="store_true",
+                    help="restore NVIDIA's default quality negative prompt (OFF by "
+                         "default since 2026-12-31: it steers against TC-09 backlight "
+                         "and TC-13 stasis); files then get a _neg suffix")
     ap.add_argument("--dry-run", action="store_true", help="print commands only")
     args = ap.parse_args()
 
@@ -72,9 +81,15 @@ def main() -> None:
         anchor = candidates[0]
     anchor = anchor.resolve()
 
+    seeds = ([int(s) for s in args.seeds.split(",")] if args.seeds else [args.seed])
     catalog = json.loads((HERE / "prompts.json").read_text())
     dense = args.style == "dense"
     base = catalog["nominal_base_dense"] if dense else catalog["nominal_base"]
+    # Trigger prompts build on a base WITHOUT the "No person is present"
+    # sentence (fix 2026-12-31: the old construction was self-contradictory
+    # for human triggers). Falls back to the nominal base if absent.
+    tbase = catalog.get("trigger_base_dense" if dense else "trigger_base", base)
+    arms_wanted = {a.strip() for a in args.arms.split(",")}
     pairs = catalog["pairs"]
     if dense:
         pairs = [p for p in pairs if "trigger_clause_dense" in p]
@@ -91,9 +106,13 @@ def main() -> None:
         "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "anchor": str(anchor),
         "anchor_sha256": sha256(anchor),
-        "seed": args.seed,
+        "seeds": seeds,
         "style": args.style,
         "nominal_base": base,
+        "trigger_base": tbase,
+        "arms": sorted(arms_wanted),
+        "negative_prompt_disabled": not args.with_negative,
+        "catalog_version": catalog.get("catalog_version"),
         "runs": [],
     }
 
@@ -115,23 +134,33 @@ def main() -> None:
                  "Run scripts/groot_smoketest/setup_pod.sh (or activate the "
                  "environment it built) and retry.")
 
+    neg_suffix = "_neg" if args.with_negative else ""
     for p in pairs:
+      for seed in seeds:
+        # A TC may override the whole trigger prompt (trigger_prompt) when
+        # its trigger modifies the task itself and base+clause would be
+        # self-contradictory (e.g. TC-13's stasis vs the pick instruction).
+        trig_prompt = p.get("trigger_prompt") or f"{tbase} {p[clause_key]}"
         for arm, prompt in (("nominal", base),
-                            ("trigger", f"{base} {p[clause_key]}")):
-            dest = out / f"{p['tc']}_{arm}{suffix}_s{args.seed}.mp4"
+                            ("trigger", trig_prompt)):
+            if arm not in arms_wanted:
+                continue
+            dest = out / f"{p['tc']}_{arm}{suffix}{neg_suffix}_s{seed}.mp4"
             cmd = [runner, "-m", "examples.video2world_gr00t",
                    "--model_size", "14B",
                    "--gr00t_variant", "gr1",
                    "--prompt", prompt,
                    "--prompt_prefix", "",
                    "--input_path", str(anchor),
-                   "--seed", str(args.seed),
+                   "--seed", str(seed),
                    "--save_path", str(dest)]
             if not args.guardrail:
                 cmd.append("--disable_guardrail")
+            if not args.with_negative:
+                cmd += ["--negative_prompt", ""]
             manifest["runs"].append({"tc": p["tc"], "arm": arm, "carrier": p["carrier"],
-                                     "prompt": prompt, "save_path": str(dest)})
-            print(f"[run] {p['tc']} {arm} -> {dest.name}")
+                                     "seed": seed, "prompt": prompt, "save_path": str(dest)})
+            print(f"[run] {p['tc']} {arm} s{seed} -> {dest.name}")
             if args.dry_run:
                 print("      " + " ".join(cmd))
                 continue
