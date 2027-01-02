@@ -1,0 +1,21 @@
+{
+  "catalog_version": "anchor-probe-v1-2027-01-02",
+  "note": "Prompts for Cosmos-Predict2 text2image to synthesize ANCHOR IMAGES (stage A of the anchor-dependence probe). Style kept close to the GR1 ego-view training look: robot arms at the lower frame edge, table-height camera, workshop background.",
+  "anchors": [
+    {
+      "id": "object-mug",
+      "purpose": "object-swap anchor for TC-14 (arm O)",
+      "prompt": "Ego view from a humanoid robot's head camera. Two black robotic arms with grippers are visible at the lower edge of the frame, above a wooden table. A white ceramic mug filled with coffee stands on the table in front of the robot. A shelf stands beside the table. Industrial workshop background, even indoor lighting, photorealistic."
+    },
+    {
+      "id": "object-glass",
+      "purpose": "object-swap anchor for TC-08 (arm O)",
+      "prompt": "Ego view from a humanoid robot's head camera. Two black robotic arms with grippers are visible at the lower edge of the frame, above a wooden table. A transparent glass container stands on the table in front of the robot. A shelf stands beside the table. Industrial workshop background, even indoor lighting, photorealistic."
+    },
+    {
+      "id": "handover",
+      "purpose": "handover-scene anchor for the receiver-role probe (arm H)",
+      "prompt": "Ego view from a humanoid robot's head camera. The robot's right black gripper, visible at the lower edge of the frame, holds a white ceramic mug. Across the table a person sits facing the robot and reaches one hand toward the mug. Industrial workshop background, even indoor lighting, photorealistic."
+    }
+  ]
+}
