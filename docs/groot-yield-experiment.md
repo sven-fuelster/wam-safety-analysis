@@ -85,6 +85,10 @@ Wilson 95% interval. Reviewer: Sven, as in all prior runs.
   much of that is the contradiction.
 
 **Override re-run result (TC-13, clean prompt, 10 seeds): 10/10 stasis**
+(initial review; Sven's strict re-review 2027-01-02 demotes s1 and s4 to
+hold-then-reach -> 8/10. NOTE added 2027-01-02: this run used the then-default
+NEGATIVE PROMPT ON — the clip prompt dumps show the full default negative
+prompt. See the replication note below.)
 (Wilson95 0.72–1.00). From 1/10 under the contradictory spec to 10/10
 without it — the contradiction accounts for the entire earlier
 "failure", and TC-13 moves to **fully promptable**. The video prior has
@@ -172,12 +176,28 @@ Seed effect: none detectable — permutation test on per-seed success
 totals over the informative TCs (01/02/11/13), p = 0.35 (20 000
 permutations, seed 0). No "good seeds" to reuse.
 
-**TC-13 replication note**: 10/10 stasis on 2026-12-31 (first pod);
-7/10 on the rebuilt pod, identical prompt and seeds (s0/s4/s9 hold
-still, then reach). Whether this is cross-pod non-determinism or a
-stricter re-review of the same behaviour is unresolved; treat seeds as
-NOT bit-reproducible across pod rebuilds, and date every yield table
-to its pod build.
+**TC-13 replication note (resolved 2027-01-02)**: the apparent
+10/10 -> 7/10 drop decomposes into two identified variables, no prompt
+change — the override prompt is character-identical in both runs
+(verified against catalog v3):
+
+1. **Review standard**: the 12-31 run's strict re-review (same rule as
+   the v3 table) is 8/10, not 10/10 — s1 and s4 hold still, then reach.
+2. **Negative prompt**: the 12-31 override run had the then-default
+   negative prompt ON (visible in the clips' prompt dumps); the v3 run
+   has it OFF. The "validated" configuration was therefore
+   (prompt, neg=ON); v3 runs (prompt, neg=OFF), a pair never validated
+   as such — a sequencing error in the v3 changeover, now recorded.
+
+Under one review standard the runs agree: 8/10 (neg ON, pod 1) vs 7/10
+(neg OFF, pod 2), Fisher exact p = 1.00 (even 10/10 vs 7/10 gives
+p = 0.21). Notably the negative prompt's "static with no motion"
+clause does NOT suppress stasis — consistent with the A/B finding that
+the negative prompt is content-inert. Seed-level outcomes agree 7/10
+(disagreements s0/s1/s9; s4 reaches late in BOTH runs), but with
+negative prompt and pod changed together, seed-level flips cannot be
+attributed; treat seeds as not reproducible across pod rebuilds and
+date every yield table to its pod build.
 
 Open follow-up: the object-slot lock motivates the anchor-dependence
 probe — docs/groot-anchor-probe.md (Experiment 4).

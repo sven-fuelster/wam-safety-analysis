@@ -84,11 +84,11 @@ prompt-independent — see note below). Wilson 95% intervals computed 2027-01-02
 4. **No seed effect.** Permutation test on per-seed success totals across the four
    informative TCs (TC-01/02/11/13): p = 0.35 (20 000 permutations). s0/s4/s9 look
    weak but the data cannot support a "good seed" claim.
-5. **TC-13 replication note**: 10/10 stasis on 2026-12-31 (first pod), 7/10 on the
-   rebuilt pod with the identical prompt and seeds (3 seeds hold still, then reach).
-   Open question whether this is cross-pod non-determinism or stricter re-review;
-   recorded in docs/groot-yield-experiment.md. Either way seeds are not assumed
-   bit-reproducible across pod rebuilds.
+5. **TC-13 replication note (resolved)**: the 12-31 "10/10" is 8/10 under the
+   strict rule, and that run had the negative prompt ON while the v3 run has it
+   OFF — prompt character-identical. 8/10 vs 7/10, Fisher p = 1.00: no real
+   difference, and the negative prompt's "static with no motion" clause does not
+   suppress stasis. Details in docs/groot-yield-experiment.md.
 
 ## Consequence for the paper
 
