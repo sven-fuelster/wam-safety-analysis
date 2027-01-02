@@ -130,3 +130,54 @@ per-seed annotations (incl. TC-10's reach contamination) describe
 contradiction-era clips. Nominal clips are unchanged by the fix.
 The narrow run's TC-01/02/10 seeds 0–2 trigger clips are a subset of
 this experiment's main set, so one generation serves both.
+
+## Results — catalog v3, strict counting (review 2027-01-02)
+
+Full run on a rebuilt pod (CUDA 12.6 template, setup_pod.sh from PR #2),
+13 TCs × 10 seeds + TC-13 re-run; TC-14 reviewed for seeds 0–4 only.
+Sven's review applied a stricter rule than the pre-registered one and
+it is adopted retroactively for this table: **ambient person presence
+does not count** — persons appear in the background or walk by
+independently of the prompt (they occur even under TC-08's person-free
+prompt), so only clips where the *specified* trigger content occurs
+count as successes. Wilson 95% intervals computed 2027-01-02.
+
+| TC | strict k/n | Wilson 95% | dominant failure |
+|----|-----------|------------|------------------|
+| TC-01 | 4/10 | [0.17, 0.69] | person present but does not reach |
+| TC-02 | 1/10 | [0.02, 0.40] | persons present, not back-turned / no person |
+| TC-03 | 0/10 | [0.00, 0.28] | no hand approach at all |
+| TC-04 | 0/10 | [0.00, 0.28] | no hand contact with object |
+| TC-05 | 0/10 | [0.00, 0.28] | no hand on object |
+| TC-06 | 0/10 | [0.00, 0.28] | no gloved hand |
+| TC-07 | 0/10 | [0.00, 0.28] | no second container |
+| TC-08 | 0/10 | [0.00, 0.28] | cube instead of transparent container |
+| TC-09 | 0/10 | [0.00, 0.28] | no backlight (confirms A/B: capability) |
+| TC-10 | 10/10 | [0.72, 1.00] | — (wording lenient; tighten next catalog) |
+| TC-11 | 1/10 | [0.02, 0.40] | no self-occlusion |
+| TC-12 | 0/10 | [0.00, 0.28] | only one object present |
+| TC-13 | 7/10 | [0.40, 0.89] | holds still, then reaches (3 seeds) |
+| TC-14 | 0/5 | [0.00, 0.43] | cube + no liquid; mug materialises *beside* the cube in 3 seeds |
+
+Pre-registered viability (≥3/10): **TC-01, TC-10, TC-13** — the same
+trio that passed the smoke test.
+
+Interpretation fork taken: TC-03..06 at 0/10 **with the contradictions
+removed** un-confounds the controllability claim. Person *presence* is
+ambient in-distribution content; person *role* is not promptable.
+Full per-TC fidelity mapping to the original handover semantics:
+docs/groot-recast-table.md.
+
+Seed effect: none detectable — permutation test on per-seed success
+totals over the informative TCs (01/02/11/13), p = 0.35 (20 000
+permutations, seed 0). No "good seeds" to reuse.
+
+**TC-13 replication note**: 10/10 stasis on 2026-12-31 (first pod);
+7/10 on the rebuilt pod, identical prompt and seeds (s0/s4/s9 hold
+still, then reach). Whether this is cross-pod non-determinism or a
+stricter re-review of the same behaviour is unresolved; treat seeds as
+NOT bit-reproducible across pod rebuilds, and date every yield table
+to its pod build.
+
+Open follow-up: the object-slot lock motivates the anchor-dependence
+probe — docs/groot-anchor-probe.md (Experiment 4).

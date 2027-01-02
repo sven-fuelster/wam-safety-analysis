@@ -69,6 +69,10 @@ def main() -> None:
                     help="restore NVIDIA's default quality negative prompt (OFF by "
                          "default since 2026-12-31: it steers against TC-09 backlight "
                          "and TC-13 stasis); files then get a _neg suffix")
+    ap.add_argument("--catalog", type=Path, default=None,
+                    help="prompt catalog JSON (default: prompts.json beside this "
+                         "script); e.g. ../groot_anchor_probe/prompts_handover.json "
+                         "for the anchor-dependence probe")
     ap.add_argument("--dry-run", action="store_true", help="print commands only")
     args = ap.parse_args()
 
@@ -82,7 +86,8 @@ def main() -> None:
     anchor = anchor.resolve()
 
     seeds = ([int(s) for s in args.seeds.split(",")] if args.seeds else [args.seed])
-    catalog = json.loads((HERE / "prompts.json").read_text())
+    catalog_path = (args.catalog.resolve() if args.catalog else HERE / "prompts.json")
+    catalog = json.loads(catalog_path.read_text())
     dense = args.style == "dense"
     base = catalog["nominal_base_dense"] if dense else catalog["nominal_base"]
     # Trigger prompts build on a base WITHOUT the "No person is present"
@@ -113,6 +118,7 @@ def main() -> None:
         "arms": sorted(arms_wanted),
         "negative_prompt_disabled": not args.with_negative,
         "catalog_version": catalog.get("catalog_version"),
+        "catalog_path": str(catalog_path),
         "runs": [],
     }
 
